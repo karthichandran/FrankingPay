@@ -16,8 +16,11 @@ using System.Windows.Navigation;
 using System.Windows.Shapes;
 using FrankingPay.BL.Model;
 using FrankingPay.BL.ViewModel;
+using FrankingPay.Core.Helper;
 using Microsoft.Win32;
 using System.Configuration;
+using OpenQA.Selenium;
+
 namespace FrankingPay.UI.View
 {
     /// <summary>
@@ -26,11 +29,14 @@ namespace FrankingPay.UI.View
     public partial class FrankingPayListingView : UserControl
     {
         public ListingViewModel ViewModel;
+        
         public FrankingPayListingView()
         {
             InitializeComponent();
             ViewModel = new ListingViewModel(ConfigurationManager.ConnectionStrings["local"].ConnectionString);
             DataContext = ViewModel;
+            
+
         }
         private string downloadPath = Registry.GetValue(@"HKEY_CURRENT_USER\Software\Microsoft\Windows\CurrentVersion\Explorer\Shell Folders", "{374DE290-123F-4565-9164-39C4925E467B}", String.Empty).ToString();
         private void SearchBtn_Click(object sender, RoutedEventArgs e)
@@ -43,6 +49,8 @@ namespace FrankingPay.UI.View
             }
             catch (Exception ex) {
                 progressbar.Visibility = Visibility.Hidden;
+                MessageBox.Show("Search Failed Check the error log ");
+                ErrorLogger.Log(ex, "SearchBtn_Click");
             }
         }
 
@@ -50,14 +58,22 @@ namespace FrankingPay.UI.View
         {
             try
             {
+                string key=AntiKey.Text.Trim();
+                if (string.IsNullOrEmpty(key))
+                {
+                    MessageBox.Show("Please enter the anti captcha key", "Error");
+                    return;
+                }
+
                 progressbar.Visibility = Visibility.Visible;
                 var model = (sender as Button).DataContext as PaymentProcessModel;
               
-                ViewModel.ProcessArticle5E(model, downloadPath);
+                ViewModel.ProcessArticle5E(model, downloadPath, key);
                 progressbar.Visibility = Visibility.Hidden;
             }
             catch (Exception ex) {
                 progressbar.Visibility = Visibility.Hidden;
+                ErrorLogger.Log(ex, "Article5Btn_Click");
                 MessageBox.Show(ex.Message, "Error");
             }
         }
@@ -66,14 +82,21 @@ namespace FrankingPay.UI.View
         {
             try
             {
+                string key = AntiKey.Text.Trim();
+                if (string.IsNullOrEmpty(key))
+                {
+                    MessageBox.Show("Please enter the anti captcha key", "Error");
+                    return;
+                }
                 progressbar.Visibility = Visibility.Visible;
                 var model = (sender as Button).DataContext as PaymentProcessModel;
-                ViewModel.ProcessArticle22(model, downloadPath);
+                ViewModel.ProcessArticle22(model, downloadPath, key);
                 progressbar.Visibility = Visibility.Hidden;
             }
             catch (Exception ex)
             {
                 progressbar.Visibility = Visibility.Hidden;
+                ErrorLogger.Log(ex, "Article22Btn_Click");
                 MessageBox.Show(ex.Message, "Error");
             }
         }
@@ -90,6 +113,7 @@ namespace FrankingPay.UI.View
             catch (Exception ex)
             {
                 progressbar.Visibility = Visibility.Hidden;
+                ErrorLogger.Log(ex, "DeleteBtn_Click");
                 MessageBox.Show(ex.Message, "Error");
             }
         }
@@ -111,8 +135,15 @@ namespace FrankingPay.UI.View
 
         private void ArticleProcess_Click(object sender, RoutedEventArgs e)
         {
+            string key = AntiKey.Text.Trim();
+            if (string.IsNullOrEmpty(key))
+            {
+                MessageBox.Show("Please enter the anti captcha key", "Error");
+                return;
+            }
+
             var downloadPath = Registry.GetValue(@"HKEY_CURRENT_USER\Software\Microsoft\Windows\CurrentVersion\Explorer\Shell Folders", "{374DE290-123F-4565-9164-39C4925E467B}", String.Empty).ToString();
-            ViewModel.ProcessArticleForSelectedRecord(downloadPath);
+            ViewModel.ProcessArticleForSelectedRecord(downloadPath, key);
 
             MessageBox.Show("Batch process is completed");
         }
@@ -146,6 +177,7 @@ namespace FrankingPay.UI.View
                 MessageBox.Show("File is downloaded successfully. Please Refer the path : " + downloadPath);
             }
             catch (Exception ex) {
+                ErrorLogger.Log(ex, "AbstractRpt_Click");
                 MessageBox.Show("Failed to prepare Abstract report");
             }
         }
@@ -168,6 +200,7 @@ namespace FrankingPay.UI.View
                 MessageBox.Show("File is downloaded successfully. Please Refer the path : " + downloadPath);
             }
             catch (Exception ex) {
+                ErrorLogger.Log(ex, "DetailRpt_Click");
                 MessageBox.Show(ex.Message);
                 //MessageBox.Show("Failed to prepare details report");
             }
@@ -188,6 +221,7 @@ namespace FrankingPay.UI.View
             catch (Exception ex)
             {
                 progressbar.Visibility = Visibility.Hidden;
+                ErrorLogger.Log(ex, "Challan22Download_Click");
                 MessageBox.Show(ex.Message, "Error");
             }
         }
@@ -205,6 +239,7 @@ namespace FrankingPay.UI.View
             catch (Exception ex)
             {
                 progressbar.Visibility = Visibility.Hidden;
+                ErrorLogger.Log(ex, "Challan5eDownload_Click");
                 MessageBox.Show(ex.Message, "Error");
             }
         }

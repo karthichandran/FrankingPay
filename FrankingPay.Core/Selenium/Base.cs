@@ -76,32 +76,94 @@ namespace FrankingPay.Core.Selenium
             Thread.Sleep(inSeconds * 1000);
         }
 
-        protected static IWebDriver GetChromeDriver()
+        private static string ResolveChromeDriverDirectory()
         {
+            const string driverExe = "chromedriver.exe";
+            string baseDir = AppDomain.CurrentDomain.BaseDirectory;
+            string execDir = Path.GetDirectoryName(Assembly.GetExecutingAssembly().Location);
+
+            string[] candidates = new[]
+            {
+                baseDir,
+                execDir,
+                Path.Combine(baseDir, "..", "packages", "Selenium.WebDriver.ChromeDriver.148.0.7778.9700", "driver", "win32"),
+                Path.Combine(baseDir, "..", "FrankingPay.UI")
+            };
+
+            foreach (var candidate in candidates)
+            {
+                if (string.IsNullOrWhiteSpace(candidate))
+                {
+                    continue;
+                }
+
+                try
+                {
+                    string candidateDir = Path.GetFullPath(candidate);
+                    if (Directory.Exists(candidateDir) && File.Exists(Path.Combine(candidateDir, driverExe)))
+                    {
+                        return candidateDir;
+                    }
+                }
+                catch
+                {
+                    // Skip invalid paths
+                    continue;
+                }
+            }
+
             try
             {
-               
-                ChromeOptions options = new ChromeOptions();
-                options.AddArgument("--no-sandbox");
-                options.AddArgument("--disable-infobars");
-                options.AddArgument("--disable-dev-shm-usage");
-                options.AddArgument("--start-maximized");
+                foreach (var file in Directory.EnumerateFiles(baseDir, driverExe, SearchOption.AllDirectories))
+                {
+                    return Path.GetDirectoryName(file);
+                }
+            }
+            catch
+            {
+                // Ignore search failures
+            }
 
-               // options.AddArgument("--disable-print-preview");
+            // For ClickOnce deployments or when chromedriver is in PATH, return null to let ChromeDriverService find it
+            return null;
+        }
 
+        protected static IWebDriver GetChromeDriver()
+        {
+            const string driverExe = "chromedriver.exe";
+            string driverDirectory = ResolveChromeDriverDirectory();
+            string driverFullPath = driverDirectory != null ? Path.Combine(driverDirectory, driverExe) : driverExe;
 
-                //options.AddUserProfilePreference("pdfjs.disabled", true);
-                //options.AddUserProfilePreference("download.prompt_for_download", false);
-                //options.AddUserProfilePreference("download.directory_upgrade", true);
-                //options.AddUserProfilePreference("plugins.plugins_disabled", "Chrome PDF Viewer");
-                //options.AddUserProfilePreference("plugins.always_open_pdf_externally", true);
+            ChromeOptions options = new ChromeOptions();
+            options.AddArgument("--no-sandbox");
+            options.AddArgument("--disable-infobars");
+            options.AddArgument("--disable-dev-shm-usage");
+            options.AddArgument("--start-maximized");
+            options.AddArgument("--disable-gpu");
 
-                ChromeDriver driver = new ChromeDriver(options);
-                return driver;                
+            try
+            {
+                ChromeDriverService service;
+                if (driverDirectory != null)
+                {
+                    service = ChromeDriverService.CreateDefaultService(driverDirectory);
+                }
+                else
+                {
+                    // For ClickOnce deployments or when chromedriver is in PATH
+                    service = ChromeDriverService.CreateDefaultService();
+                }
+
+                service.HideCommandPromptWindow = true;
+
+                return new ChromeDriver(service, options);
             }
             catch (Exception ex)
             {
-                throw ex;
+                string message = $"ChromeDriver initialization failed. Tried driver path: '{driverFullPath}'. BaseDirectory: '{AppDomain.CurrentDomain.BaseDirectory}'. ExecutingAssembly: '{Assembly.GetExecutingAssembly().Location}'.";
+                Trace.TraceError(message);
+                Trace.TraceError(ex.ToString());
+                throw new InvalidOperationException(message, ex);
             }
         }
     }

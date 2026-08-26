@@ -26,10 +26,24 @@ namespace FrankingPay.BL.ViewModel
         public int TotalRecords { get { return _totalRecords; }  set { _totalRecords = value;RaisePropertyChange("TotalRecords"); } }
 
         private FrankingService frankingService { get; set; }
+
+        private List<ComboList> _ddoList;
+        public List<ComboList> DdoList { get { return _ddoList; } set { _ddoList = value; RaisePropertyChange("DdoList"); } }
+
+        private string _ddoOffice = "";
+        public string DdoOffice { get { return _ddoOffice; } set { _ddoOffice = value; RaisePropertyChange("DdoOffice"); } }
+
+        private string _antiKey = "";
+        public string AntiKey { get { return _antiKey; } set { _antiKey = value; RaisePropertyChange("AntiKey"); } }
+
         public ListingViewModel(string connectionString)
         {
             FrankingProcessList = new ObservableCollection<PaymentProcessModel>();
             frankingService = new FrankingService(connectionString);
+            DdoList = new List<ComboList>() {
+            new ComboList() { Id = "100011397", Description = "SHANTHINAGAR" }
+           //  new ComboList() { Id = "100011441", Description = "SHIVAJINAGAR" }
+            };
         }  
        
 
@@ -49,7 +63,9 @@ namespace FrankingPay.BL.ViewModel
             }
         }
 
-        public void ProcessArticle5E(PaymentProcessModel model,string downloadPath) {
+        public void ProcessArticle5E(PaymentProcessModel model,string downloadPath, string key) {
+
+
             var articlefeedModel = new ArticleFeedModel
             {
                 FirstName = model.FirstName,
@@ -66,12 +82,12 @@ namespace FrankingPay.BL.ViewModel
 
             Dictionary<string, string> challanDet = new Dictionary<string, string>();
             var fileName = model.ProjectName + "_" + model.UnitNo + "_5E";
-            challanDet = ArticlePaymentProcess.ProcessArticle(articlefeedModel,true, downloadFolder, fileName, model.TransactionId);
+            challanDet = ArticlePaymentProcess.ProcessArticle(articlefeedModel,true, downloadFolder, fileName, model.TransactionId,DdoOffice,key);
             frankingService.UpdateArticle5eChallanNo(model.FrankingId, challanDet["challan"].ToString(), challanDet["transactionNo"].ToString(), challanDet["fileName"].ToString());
             GetFrankingProcessList();
         }
 
-        public void ProcessArticle22(PaymentProcessModel model, string downloadPath)
+        public void ProcessArticle22(PaymentProcessModel model, string downloadPath, string key)
         {
             var articlefeedModel = new ArticleFeedModel
             {
@@ -87,7 +103,7 @@ namespace FrankingPay.BL.ViewModel
 
             Dictionary<string, string> challanDet = new Dictionary<string, string>();
             var fileName = model.ProjectName + "_" + model.UnitNo + "_22";
-            challanDet = ArticlePaymentProcess.ProcessArticle(articlefeedModel, false, downloadFolder, fileName,model.TransactionId);
+            challanDet = ArticlePaymentProcess.ProcessArticle(articlefeedModel, false, downloadFolder, fileName,model.TransactionId, DdoOffice, key);
             frankingService.UpdateArticle22ChallanNo(model.FrankingId, challanDet["challan"].ToString(), challanDet["transactionNo"].ToString(), challanDet["fileName"].ToString());
             GetFrankingProcessList();
         }
@@ -131,7 +147,7 @@ namespace FrankingPay.BL.ViewModel
             }
         }
 
-        public bool ProcessArticleForSelectedRecord( string downloadPath) {
+        public bool ProcessArticleForSelectedRecord( string downloadPath,string key) {
 
             var items = FrankingProcessList.Where(x => x.IsSelected == true);
 
@@ -160,7 +176,7 @@ namespace FrankingPay.BL.ViewModel
                     for (var i = 0; i < 2; i++) {
                         try
                         {
-                        challanDet = ArticlePaymentProcess.ProcessArticle(articlefeedModel, true, downloadFolder, fileName, item.TransactionId);
+                        challanDet = ArticlePaymentProcess.ProcessArticle(articlefeedModel, true, downloadFolder, fileName, item.TransactionId, DdoOffice, key);
                         frankingService.UpdateArticle5eChallanNo(item.FrankingId, challanDet["challan"].ToString(), challanDet["transactionNo"].ToString(),challanDet["fileName"].ToString());
                         break;
                         }
@@ -180,7 +196,7 @@ namespace FrankingPay.BL.ViewModel
                 fileName = item.ProjectName + "_" + item.UnitNo + "_22";
                     for (var i = 0; i < 2; i++) {
                         try {
-                        challanDet = ArticlePaymentProcess.ProcessArticle(articlefeedModel, false, downloadFolder, fileName, item.TransactionId);
+                        challanDet = ArticlePaymentProcess.ProcessArticle(articlefeedModel, false, downloadFolder, fileName, item.TransactionId, DdoOffice, key);
                         frankingService.UpdateArticle22ChallanNo(item.FrankingId, challanDet["challan"].ToString(), challanDet["transactionNo"].ToString(), challanDet["fileName"].ToString());
                         break;
                         }
@@ -354,5 +370,12 @@ namespace FrankingPay.BL.ViewModel
                 throw ex;
             }
         }
+    }
+    public class ComboList
+    {
+        public string Id { get; set; }
+
+        public string Description { get; set; }
+
     }
 }

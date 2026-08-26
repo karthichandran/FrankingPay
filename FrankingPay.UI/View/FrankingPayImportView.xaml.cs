@@ -16,6 +16,7 @@ using System.Windows.Navigation;
 using System.Windows.Shapes;
 using FrankingPay.BL.Model;
 using FrankingPay.BL.ViewModel;
+using FrankingPay.Core.Helper;
 using Microsoft.Win32;
 
 namespace FrankingPay.UI.View
@@ -59,6 +60,7 @@ namespace FrankingPay.UI.View
             catch (Exception ex)
             {
                  MessageBox.Show("Filed to import file : "+ex.Message);
+                   ErrorLogger.Log(ex, "import file");
             }           
 
         }

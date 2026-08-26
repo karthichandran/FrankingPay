@@ -80,13 +80,37 @@
             </StackPanel>
             <ProgressBar x:Name="progressbar" Height="35" Width="200"  Margin=" 0 20 0 20" Visibility="Hidden" IsIndeterminate = "True"/>
         </StackPanel>
-        
-        
+
+       
         <StackPanel Grid.Row="1" MinHeight="250">
-            <StackPanel Orientation="Horizontal" HorizontalAlignment="Left">
+            <Grid >
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition />
+                    <ColumnDefinition/>                   
+
+                </Grid.ColumnDefinitions>
+                <StackPanel Grid.Column="0" Orientation="Horizontal" HorizontalAlignment="Left" >
+                    <TextBlock Text=" Total Records :" FontSize="15" Margin="20 0 0 0" FontWeight="Medium" Foreground="#4FC3F7"/>
+                    <TextBlock Text="{Binding TotalRecords, Mode=TwoWay,UpdateSourceTrigger=PropertyChanged}" FontSize="16" Margin="5 0 0 0" FontWeight="Medium" Foreground="#0277BD"/>
+                </StackPanel>
+                <StackPanel Grid.Column="1" Orientation="Horizontal" HorizontalAlignment="Right">
+                    <TextBlock Text=" Key :" FontSize="15" Margin="20 0 10 0" FontWeight="Medium" Foreground="#4FC3F7"/>
+                    <TextBox x:Name="AntiKey" MinWidth="300" Height="30" BorderBrush="#E0E0E0"/>
+                    <TextBlock Text=" DDO Office :" FontSize="15" Margin="20 0 0 0" FontWeight="Medium" Foreground="#4FC3F7"/>
+                    <ComboBox x:Name="RecordsDropdown" Width="200" Margin="20 0 20 0" FontSize="14" SelectedValue ="{Binding DdoOffice,Mode=TwoWay}" ItemsSource="{Binding DdoList, Mode=TwoWay,UpdateSourceTrigger=PropertyChanged}" DisplayMemberPath="Description" SelectedValuePath="Id">
+                    </ComboBox>
+                </StackPanel>
+            </Grid>
+            <!--<StackPanel Orientation="Horizontal" HorizontalAlignment="Left" >
                 <TextBlock Text=" Total Records :" FontSize="15" Margin="20 0 0 0" FontWeight="Medium" Foreground="#4FC3F7"/>
                 <TextBlock Text="{Binding TotalRecords, Mode=TwoWay,UpdateSourceTrigger=PropertyChanged}" FontSize="16" Margin="5 0 0 0" FontWeight="Medium" Foreground="#0277BD"/>
-            </StackPanel>
+
+                <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+                    <TextBlock Text=" Total Records :" FontSize="15" Margin="20 0 0 0" FontWeight="Medium" Foreground="#4FC3F7"/>
+                    <ComboBox x:Name="RecordsDropdown" Width="120" Margin="20 5 0 0" FontSize="14" SelectedIndex="0" ItemsSource="{Binding DdoList, Mode=TwoWay,UpdateSourceTrigger=PropertyChanged}" DisplayMemberPath="Description" SelectedValuePath="Id">                        
+                    </ComboBox>
+                </StackPanel>
+            </StackPanel>-->
             <DataGrid  x:Name="importGrid"  ItemsSource="{Binding FrankingProcessList,Mode=TwoWay,UpdateSourceTrigger=PropertyChanged}" HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Auto" MaxHeight="500"
                        RowBackground="#ccffff" AlternatingRowBackground="#fff" CanUserAddRows="False"  Foreground="#898b8c" HorizontalAlignment="Center" Margin="20,30,20,40" Width="auto" 
                        VerticalAlignment="Top"  AutoGenerateColumns="False" Grid.ColumnSpan="4" BorderBrush="#FFDFE1E2">

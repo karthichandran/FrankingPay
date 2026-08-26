@@ -367,7 +367,7 @@ namespace FrankingPay.Core.Selenium
         //    }
         //}
 
-        public static Dictionary<string, string> ProcessArticle(ArticleFeedModel model, bool isArticle5E, string downloadPath, string fileName,string transactionId)
+        public static Dictionary<string, string> ProcessArticle(ArticleFeedModel model, bool isArticle5E, string downloadPath, string fileName,string transactionId,string ddoOffice,string key)
         {
             //_bankLogin = new BankAccountDetailsDto
             //{
@@ -378,7 +378,7 @@ namespace FrankingPay.Core.Selenium
             _bankLogin = new BankAccountDetailsDto
             {
                 UserName = "VidyaBIZ2Ganesh",
-                UserPassword = "Bizservices@987"
+                UserPassword = "Bizservices@123"
             };
 
             //_bankLogin = new BankAccountDetailsDto
@@ -403,8 +403,10 @@ namespace FrankingPay.Core.Selenium
             {
               
                 FeedStaticData(model, isArticle5E);
+                if(!string.IsNullOrEmpty(ddoOffice))
+                model.DDO_Office = ddoOffice;
                 string remark = (isArticle5E) ? transactionId + "_Article_5E" : transactionId + "_Article_22";
-                var challan = FillArticle5E(webDriver, model);
+                var challan = FillArticle5E(webDriver, model,key);
                  ProcessToBank(webDriver, remark);
 
               //  ProcessToBank_hdfc(webDriver);
@@ -476,7 +478,7 @@ namespace FrankingPay.Core.Selenium
            
         }
 
-        private static string FillArticle5E(IWebDriver webDriver, ArticleFeedModel model) {
+        private static string FillArticle5E(IWebDriver webDriver, ArticleFeedModel model,string key) {
 
             try
             {
@@ -616,7 +618,7 @@ namespace FrankingPay.Core.Selenium
 
                 //var captcha = webDriver.FindElement(By.Id("viewns_Z7_48CC1OC0O0VID0QCG60F962085_:printForm:captchaText")).Text;
 
-                var captcha = ReadCaptcha(webDriver);
+                var captcha = ReadCaptcha(webDriver,key);
                 if (captcha == "")
                 {
                     MessageBoxResult result = MessageBox.Show("Please fill the captcha and press OK button.", "Confirmation",
@@ -861,11 +863,13 @@ namespace FrankingPay.Core.Selenium
         private static void FillGridValue() { 
         
         }
+
         private static void FeedStaticData(ArticleFeedModel model,bool isArticle5e) {
             model.Address = "Prestige Falcon Towers 19 Brunton Road Bangalore 560025";
             model.Category = "Government";
             model.District = "Bengaluru Urban";
             model.Department = "Department of Stamps and Registration";
+            //100011397  - SUB REGISTRAR OFFICE, SHANTHINAGAR
             model.DDO_Office = "100011441";  //actual  "Sub REGISTRAR OFFICE, SHIVAJINAGAR, Bangalore";
             model.Purpose = "48";// "Duty (Stamp Duty)";
             if (isArticle5e)
@@ -1003,7 +1007,7 @@ namespace FrankingPay.Core.Selenium
 
         }
 
-        private static string ReadCaptcha(IWebDriver webDriver) {
+        private static string ReadCaptcha(IWebDriver webDriver,string key) {
 
             var jsExecuter = (IJavaScriptExecutor)webDriver;
             var base64string = jsExecuter.ExecuteScript(@"
@@ -1021,6 +1025,9 @@ namespace FrankingPay.Core.Selenium
             var base64 = base64string.Split(',').Last();
             // var ClientKey = "db027000f08afb6176183e15a137b13a";  //test
             var ClientKey = "f35d396e27db69a278ead2739cb85e99";
+            if(!string.IsNullOrEmpty(key))
+                ClientKey = key;
+
             var captcha = "";
             var api = new ImageToText
             {
@@ -1066,6 +1073,7 @@ namespace FrankingPay.Core.Selenium
         public int Opt { get; set; }
     }
 
+   
     //public static class HttpContentExtensions
     //{
     //    public static async Task<T> ReadAsAsync<T>(this HttpContent content) =>
