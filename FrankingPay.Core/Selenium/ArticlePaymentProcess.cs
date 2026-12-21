@@ -369,28 +369,18 @@ namespace FrankingPay.Core.Selenium
 
         public static Dictionary<string, string> ProcessArticle(ArticleFeedModel model, bool isArticle5E, string downloadPath, string fileName,string transactionId,string ddoOffice,string key)
         {
+
             //_bankLogin = new BankAccountDetailsDto
             //{
-            //    UserName = "VidyaBIZ1Ganesh",
-            //    UserPassword = "Bizservices1@123"
+            //    UserName = "VidyaBIZ2Ganesh",
+            //    UserPassword = "Bizservices@123"
             //};
 
             _bankLogin = new BankAccountDetailsDto
             {
-                UserName = "VidyaBIZ2Ganesh",
+                UserName = "VidyaBIZ2Sriram",
                 UserPassword = "Bizservices@123"
             };
-
-            //_bankLogin = new BankAccountDetailsDto
-            //{
-            //    UserName = "579091011.RGANESH",
-            //    UserPassword = "Rajalara@123"
-            //};
-            //_bankLogin = new BankAccountDetailsDto
-            //{
-            //    UserName = "579091011.VIJAYALA",
-            //    UserPassword = "Sriram@123"
-            //};
 
             // for hdfc
             //_bankLogin = new BankAccountDetailsDto
@@ -407,7 +397,10 @@ namespace FrankingPay.Core.Selenium
                 model.DDO_Office = ddoOffice;
                 string remark = (isArticle5E) ? transactionId + "_Article_5E" : transactionId + "_Article_22";
                 var challan = FillArticle5E(webDriver, model,key);
-                 ProcessToBank(webDriver, remark);
+                DeleteOTP();
+                var status= ProcessToBank(webDriver, remark);
+                if (!status)
+                    return new Dictionary<string, string>();
 
               //  ProcessToBank_hdfc(webDriver);
 
@@ -634,7 +627,7 @@ namespace FrankingPay.Core.Selenium
                 }            
 
                 //Click Confirm button
-                var confirmElm = webDriver.FindElement(By.Id("viewns_Z7_48CC1OC0O0VID0QCG60F962085_:printForm:j_id_33"));
+                var confirmElm = webDriver.FindElement(By.Id("viewns_Z7_48CC1OC0O0VID0QCG60F962085_:printForm:j_id_35"));
                 confirmElm.Click();
                 WaitFor(webDriver, 2);
 
@@ -653,7 +646,7 @@ namespace FrankingPay.Core.Selenium
             }
         }
 
-        private static void ProcessToBank(IWebDriver webDriver,string remark="")
+        private static bool ProcessToBank(IWebDriver webDriver,string remark="")
         {
             try
             {
@@ -681,16 +674,29 @@ namespace FrankingPay.Core.Selenium
                 //End remarks
 
 
-                var gridAuth = webDriver.FindElements(By.Id("TranRequestManagerFG.AUTH_MODES"));
-                gridAuth[1].Click();
+                //var gridAuth = webDriver.FindElements(By.Id("TranRequestManagerFG.AUTH_MODES"));
+                //gridAuth[1].Click();
 
                 var continueBtn = webDriver.FindElements(By.Id("CONTINUE_PREVIEW"));
                 if (continueBtn.Count > 0)
                 {
                     continueBtn[0].Click();
                     WaitForReady(webDriver);
+                    WaitFor(webDriver, 10);
+                    var otpObj = GetOTP();
+                    if (otpObj == null || otpObj.Opt == 0) {
+                        //MessageBoxResult result = MessageBox.Show("Please fill the OTP and press OK button.", "Confirmation",
+                        //                                 MessageBoxButton.OK, MessageBoxImage.Asterisk,
+                        //                                 MessageBoxResult.OK, MessageBoxOptions.DefaultDesktopOnly);
+                        return false;
+                    }
+
+                    var otpTxt = webDriver.FindElement(By.Id("TranRequestManagerFG.ONE_TIME_PASSWORD__"));
+                    otpTxt.SendKeys(otpObj.Opt.ToString());
+                    DeleteOTP();
                 }
-                ProcessGridData(webDriver);
+
+                //ProcessGridData(webDriver);
                 var submitBtn = webDriver.FindElements(By.Id("CONTINUE_SUMMARY"));
                 if (submitBtn.Count > 0)
                 {
@@ -702,6 +708,7 @@ namespace FrankingPay.Core.Selenium
                 returnToPortalBtn.Click();
                 WaitFor(webDriver, 2);
 
+                return true;
                // var prinBtn = webDriver.FindElement(By.Id("printChallan"));
                 //  prinBtn.Click();
 
@@ -834,7 +841,7 @@ namespace FrankingPay.Core.Selenium
         public static MessageDto GetOTP()
         {
             HttpClient reproClient = new HttpClient();
-            reproClient.BaseAddress = new Uri("http://leansyshost-001-site3.itempurl.com/api/");
+            reproClient.BaseAddress = new Uri("https://prestigetdsapi.reproservices.in/api/");
             MessageDto msg = null;
             HttpResponseMessage response = new HttpResponseMessage();
             response =  reproClient.GetAsync("Message/1").Result;
@@ -850,7 +857,7 @@ namespace FrankingPay.Core.Selenium
         public static bool DeleteOTP()
         {
             HttpClient reproClient = new HttpClient();
-            reproClient.BaseAddress = new Uri("http://leansyshost-001-site3.itempurl.com/api/");
+            reproClient.BaseAddress = new Uri("https://prestigetdsapi.reproservices.in/api/");
             HttpResponseMessage response = new HttpResponseMessage();
             response = reproClient.DeleteAsync("Message/1").Result;
 

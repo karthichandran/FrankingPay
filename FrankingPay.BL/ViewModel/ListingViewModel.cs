@@ -1,5 +1,10 @@
-﻿using FrankingPay.BL.Model;
-using ExcelDataReader;
+﻿using ExcelDataReader;
+using FrankingPay.BL.Model;
+using FrankingPay.BL.Service;
+using FrankingPay.Core.Helper;
+using FrankingPay.Core.playwright;
+using FrankingPay.Core.Selenium;
+using Org.BouncyCastle.Asn1.Cms;
 using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
@@ -10,9 +15,8 @@ using System.Linq;
 using System.Runtime.CompilerServices;
 using System.Text;
 using System.Threading.Tasks;
+using System.Windows.Controls;
 using System.Windows.Input;
-using FrankingPay.BL.Service;
-using FrankingPay.Core.Selenium;
 using WeihanLi.Npoi;
 
 namespace FrankingPay.BL.ViewModel
@@ -63,7 +67,7 @@ namespace FrankingPay.BL.ViewModel
             }
         }
 
-        public void ProcessArticle5E(PaymentProcessModel model,string downloadPath, string key) {
+        public async Task ProcessArticle5E(PaymentProcessModel model,string downloadPath, string key) {
 
 
             var articlefeedModel = new ArticleFeedModel
@@ -82,12 +86,17 @@ namespace FrankingPay.BL.ViewModel
 
             Dictionary<string, string> challanDet = new Dictionary<string, string>();
             var fileName = model.ProjectName + "_" + model.UnitNo + "_5E";
-            challanDet = ArticlePaymentProcess.ProcessArticle(articlefeedModel,true, downloadFolder, fileName, model.TransactionId,DdoOffice,key);
+            var autofill = new ArticlePaymentProcessPW();
+            challanDet = await autofill.ProcessArticle(articlefeedModel, true, downloadFolder, fileName, model.TransactionId, DdoOffice, key);
+            //challanDet = ArticlePaymentProcess.ProcessArticle(articlefeedModel,true, downloadFolder, fileName, model.TransactionId,DdoOffice,key);
+            if(challanDet.Any())
             frankingService.UpdateArticle5eChallanNo(model.FrankingId, challanDet["challan"].ToString(), challanDet["transactionNo"].ToString(), challanDet["fileName"].ToString());
+            else
+                ErrorLogger.Log( new ApplicationException("PDF not denerated"), "Challan details");
             GetFrankingProcessList();
         }
 
-        public void ProcessArticle22(PaymentProcessModel model, string downloadPath, string key)
+        public async Task ProcessArticle22(PaymentProcessModel model, string downloadPath, string key)
         {
             var articlefeedModel = new ArticleFeedModel
             {
@@ -103,8 +112,11 @@ namespace FrankingPay.BL.ViewModel
 
             Dictionary<string, string> challanDet = new Dictionary<string, string>();
             var fileName = model.ProjectName + "_" + model.UnitNo + "_22";
-            challanDet = ArticlePaymentProcess.ProcessArticle(articlefeedModel, false, downloadFolder, fileName,model.TransactionId, DdoOffice, key);
-            frankingService.UpdateArticle22ChallanNo(model.FrankingId, challanDet["challan"].ToString(), challanDet["transactionNo"].ToString(), challanDet["fileName"].ToString());
+            var autofill = new ArticlePaymentProcessPW();
+            challanDet= await autofill.ProcessArticle(articlefeedModel, false, downloadFolder, fileName, model.TransactionId, DdoOffice, key);
+          //  challanDet = ArticlePaymentProcess.ProcessArticle(articlefeedModel, false, downloadFolder, fileName,model.TransactionId, DdoOffice, key);
+            if (challanDet.Any())
+                frankingService.UpdateArticle22ChallanNo(model.FrankingId, challanDet["challan"].ToString(), challanDet["transactionNo"].ToString(), challanDet["fileName"].ToString());
             GetFrankingProcessList();
         }
 
@@ -147,7 +159,7 @@ namespace FrankingPay.BL.ViewModel
             }
         }
 
-        public bool ProcessArticleForSelectedRecord( string downloadPath,string key) {
+        public async Task<bool> ProcessArticleForSelectedRecord( string downloadPath,string key) {
 
             var items = FrankingProcessList.Where(x => x.IsSelected == true);
 
@@ -176,8 +188,11 @@ namespace FrankingPay.BL.ViewModel
                     for (var i = 0; i < 2; i++) {
                         try
                         {
-                        challanDet = ArticlePaymentProcess.ProcessArticle(articlefeedModel, true, downloadFolder, fileName, item.TransactionId, DdoOffice, key);
-                        frankingService.UpdateArticle5eChallanNo(item.FrankingId, challanDet["challan"].ToString(), challanDet["transactionNo"].ToString(),challanDet["fileName"].ToString());
+                        //challanDet = ArticlePaymentProcess.ProcessArticle(articlefeedModel, true, downloadFolder, fileName, item.TransactionId, DdoOffice, key);
+                        var autofill = new ArticlePaymentProcessPW();
+                        challanDet = await autofill.ProcessArticle(articlefeedModel, true, downloadFolder, fileName, item.TransactionId, DdoOffice, key);
+                        if (challanDet.Any())
+                            frankingService.UpdateArticle5eChallanNo(item.FrankingId, challanDet["challan"].ToString(), challanDet["transactionNo"].ToString(),challanDet["fileName"].ToString());
                         break;
                         }
                         catch (Exception ex) { }
@@ -196,8 +211,10 @@ namespace FrankingPay.BL.ViewModel
                 fileName = item.ProjectName + "_" + item.UnitNo + "_22";
                     for (var i = 0; i < 2; i++) {
                         try {
-                        challanDet = ArticlePaymentProcess.ProcessArticle(articlefeedModel, false, downloadFolder, fileName, item.TransactionId, DdoOffice, key);
-                        frankingService.UpdateArticle22ChallanNo(item.FrankingId, challanDet["challan"].ToString(), challanDet["transactionNo"].ToString(), challanDet["fileName"].ToString());
+                        var autofill = new ArticlePaymentProcessPW();
+                        challanDet =await autofill.ProcessArticle(articlefeedModel, false, downloadFolder, fileName, item.TransactionId, DdoOffice, key);
+                        if (challanDet.Any())
+                            frankingService.UpdateArticle22ChallanNo(item.FrankingId, challanDet["challan"].ToString(), challanDet["transactionNo"].ToString(), challanDet["fileName"].ToString());
                         break;
                         }
                         catch(Exception ex)

@@ -54,7 +54,7 @@ namespace FrankingPay.UI.View
             }
         }
 
-        private void Article5Btn_Click(object sender, RoutedEventArgs e)
+        private async void Article5Btn_Click(object sender, RoutedEventArgs e)
         {
             try
             {
@@ -68,7 +68,7 @@ namespace FrankingPay.UI.View
                 progressbar.Visibility = Visibility.Visible;
                 var model = (sender as Button).DataContext as PaymentProcessModel;
               
-                ViewModel.ProcessArticle5E(model, downloadPath, key);
+               await ViewModel.ProcessArticle5E(model, downloadPath, key);
                 progressbar.Visibility = Visibility.Hidden;
             }
             catch (Exception ex) {
@@ -78,7 +78,7 @@ namespace FrankingPay.UI.View
             }
         }
 
-        private void Article22Btn_Click(object sender, RoutedEventArgs e)
+        private async void Article22Btn_Click(object sender, RoutedEventArgs e)
         {
             try
             {
@@ -90,7 +90,7 @@ namespace FrankingPay.UI.View
                 }
                 progressbar.Visibility = Visibility.Visible;
                 var model = (sender as Button).DataContext as PaymentProcessModel;
-                ViewModel.ProcessArticle22(model, downloadPath, key);
+               await ViewModel.ProcessArticle22(model, downloadPath, key);
                 progressbar.Visibility = Visibility.Hidden;
             }
             catch (Exception ex)
@@ -133,7 +133,7 @@ namespace FrankingPay.UI.View
             ViewModel.SelectAll(Convert.ToBoolean( isChecked));
         }
 
-        private void ArticleProcess_Click(object sender, RoutedEventArgs e)
+        private async void ArticleProcess_Click(object sender, RoutedEventArgs e)
         {
             string key = AntiKey.Text.Trim();
             if (string.IsNullOrEmpty(key))
@@ -143,7 +143,7 @@ namespace FrankingPay.UI.View
             }
 
             var downloadPath = Registry.GetValue(@"HKEY_CURRENT_USER\Software\Microsoft\Windows\CurrentVersion\Explorer\Shell Folders", "{374DE290-123F-4565-9164-39C4925E467B}", String.Empty).ToString();
-            ViewModel.ProcessArticleForSelectedRecord(downloadPath, key);
+            await ViewModel.ProcessArticleForSelectedRecord(downloadPath, key);
 
             MessageBox.Show("Batch process is completed");
         }
